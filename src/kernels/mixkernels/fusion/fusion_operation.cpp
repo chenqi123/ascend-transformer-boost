@@ -62,7 +62,7 @@ public:
         }
         char resolvedPath[PATH_MAX] = {0};
         if (realpath(path.c_str(), resolvedPath) == nullptr) {
-            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path_;
+            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path;
         }
         if (IsSoftLink(resolvedPath)) {
             MKI_LOG(ERROR) << "MatMulSigmoidFusion CPP SHOULD NOT be a symbolic link ";
@@ -109,7 +109,7 @@ public:
         }
         char resolvedPath[PATH_MAX] = {0};
         if (realpath(path.c_str(), resolvedPath) == nullptr) {
-            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path_;
+            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path;
         }
         if (IsSoftLink(resolvedPath)) {
             MKI_LOG(ERROR) << "MatMulSigmoidFusion CPP SHOULD NOT be a symbolic link ";
@@ -156,7 +156,7 @@ public:
         }
         char resolvedPath[PATH_MAX] = {0};
         if (realpath(path.c_str(), resolvedPath) == nullptr) {
-            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path_;
+            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path;
         }
         if (IsSoftLink(resolvedPath)) {
             MKI_LOG(ERROR) << "MatMulSigmoidFusion CPP SHOULD NOT be a symbolic link ";
@@ -203,7 +203,7 @@ public:
         }
         char resolvedPath[PATH_MAX] = {0};
         if (realpath(path.c_str(), resolvedPath) == nullptr) {
-            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path_;
+            MKI_LOG(ERROR) << "path resolve fail, please check the path: " << path;
         }
         if (IsSoftLink(resolvedPath)) {
             MKI_LOG(ERROR) << "MatMulSigmoidFusion CPP SHOULD NOT be a symbolic link ";
