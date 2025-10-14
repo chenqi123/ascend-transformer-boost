@@ -2,7 +2,7 @@
 
 ## 🔥Latest News
 
-- [2025/10] Ascend Transformer Boost项目首次上线。
+- [2025/09] Ascend Transformer Boost项目首次上线。
 
 ## 🚀概述
 
