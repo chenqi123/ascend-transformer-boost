@@ -160,7 +160,7 @@ function fn_build_mki()
         echo  "current branch for mki: $branch"
         git clone --branch $branch --depth 1 https://gitcode.com/cann/ascend-boost-comm.git Mind-KernelInfra
     fi
-    cdMind-KernelInfra
+    cd Mind-KernelInfra
     echo  "current commid id of Mind-KernelInfra: $(git rev-parse HEAD)"
     if [ "$USE_CXX11_ABI" == "ON" ];then
         build_options="$build_options --use_cxx11_abi=1"
