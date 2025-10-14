@@ -11,7 +11,7 @@
 #include <climits>
 #include <fstream>
 #include <unistd.h>
-#include <limits.h>
+#include <climits>
 #include <sys/stat.h>
 #include <mki/base/operation_base.h>
 #include <mki/types.h>
