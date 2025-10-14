@@ -6,7 +6,8 @@
 
 ## 🚀概述
 
-Ascend Transformer Boost加速库（下文简称为ATB加速库）是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）提供的是一款高效、可靠的加速库，基于华为Ascend AI处理器，专门为Transformer模型的训练和推理而设计。
+Ascend Transformer Boost加速库（下文简称为ATB加速库）是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）提供的是一款高效、可靠的加速库，基于华为Ascend AI处理器，专门为Transformer模型的训练和推理而设计。架构图如下：  
+![架构图](docs/images/架构图.png)
 
 ## 🔍目录结构
 ```
