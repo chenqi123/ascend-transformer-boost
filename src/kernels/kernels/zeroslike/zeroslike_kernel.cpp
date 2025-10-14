@@ -9,7 +9,6 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-#include "asdops/params/zeroslike.h"
 #include "mki/base/kernel_base.h"
 #include "mki/utils/log/log.h"
 #include "mki/utils/math/math.h"
