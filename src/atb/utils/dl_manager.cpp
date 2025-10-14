@@ -12,7 +12,7 @@
 #include <mki/utils/strings/str_checker.h>
 #include <dlfcn.h>
 #include <unistd.h>
-#include <limits.h>
+#include <climits>
 namespace atb {
 DlManager::DlManager(std::string path) : path_(path)
 {
