@@ -15,6 +15,7 @@ version_dir=""
 torch_atb_flag=""
 LOG_PATH=LOG_PATH_PLACEHOLDER
 LOG_NAME=LOG_NAME_PLACEHOLDER
+MAX_LOG_SIZE=$((1024*1024*50))
 
 if [ "$UID" = "0" ]; then
     log_file=${LOG_PATH}${LOG_NAME}
