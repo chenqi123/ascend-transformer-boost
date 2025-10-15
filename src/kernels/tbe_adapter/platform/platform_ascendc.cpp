@@ -52,7 +52,7 @@ uint32_t safeChangeStringtoUint32(const std::string &str)
     char *endptr = nullptr;
     long result = std::strtol(str.c_str(), &endptr, DECIMAL);
     if (str.c_str() == endptr || *endptr != '\0') {
-        MKI_LOG(WARN) << "Failed to convert string to uint32: " << str;
+        MKI_LOG(ERROR) << "Failed to convert string to uint32: " << str;
         return 0;
     }
     return static_cast<uint32_t>(result);
