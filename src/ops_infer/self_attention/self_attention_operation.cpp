@@ -27,6 +27,7 @@
 #include "atb/utils/singleton.h"
 #include "atb/operation/atb_operation_ir_cfg.h"
 #include "atb/operation/op_param_funcs.h"
+#include "atb/utils/operation_register.h"
 
 namespace atb {
 static constexpr uint32_t FUSION_IN_TENSOR_NUM = 8;
@@ -51,22 +52,8 @@ template <> Status CreateOperation(const infer::SelfAttentionParam &opParam, Ope
         return ERROR_INVALID_PARAM;
     }
     OP_PARAM_RSV_CHECK(opParam);
-    ATB_LOG(INFO) << "SelfAttentionParam headNum: " << opParam.headNum << ", qScale: " << opParam.qScale
-                  << ", qkScale: " << opParam.qkScale << ", maskType: " << opParam.maskType
-                  << ", kvHeadNum: " << opParam.kvHeadNum << ", calcType: " << opParam.calcType
-                  << ", clampType: " << opParam.clampType << ", kvcacheCfg: " << opParam.kvcacheCfg
-                  << ", scaleType: " << opParam.scaleType << ", inputLayout: " << opParam.inputLayout
-                  << ", mlaVHeadSize: " << opParam.mlaVHeadSize << ", windowSize: " << opParam.windowSize
-                  << ", cacheType: " << opParam.cacheType << ", kernelType: " << opParam.kernelType
-                  << ", quantType: " << opParam.quantType << ", outDataType: " << opParam.outDataType
-                  << ", batchRunStatusEnable: " << opParam.batchRunStatusEnable << ", isTriuMask: "
-                  << opParam.isTriuMask << ", clampMin: " << opParam.clampMin << ", clampMax: " << opParam.clampMax;
-    if (opParam.headNum <= 0) {
-        ATB_LOG(ERROR) << "headNum should be greater than zero!";
-        return ERROR_INVALID_PARAM;
-    }
-    if (opParam.kvHeadNum < 0) {
-        ATB_LOG(ERROR) << "kvHeadNum should be no less than zero!";
+    ATB_LOG(INFO) << OpParamToJson(opParam);
+    if (!HeadNumCheck(opParam)) {
         return ERROR_INVALID_PARAM;
     }
     if (opParam.kvcacheCfg != atb::infer::SelfAttentionParam::K_BYPASS_V_BYPASS &&
@@ -135,6 +122,23 @@ template <> Status CreateOperation(const infer::SelfAttentionParam &opParam, Ope
         return ERROR_OUT_OF_HOST_MEMORY;
     }
     return NO_ERROR;
+}
+
+bool HeadNumCheck(const infer::SelfAttentionParam &opParam)
+{
+    if (opParam.headNum <= 0) {
+        ATB_LOG(ERROR) << "headNum should be greater than zero!";
+        return false;
+    }
+    if (opParam.kvHeadNum < 0) {
+        ATB_LOG(ERROR) << "kvHeadNum should be no less than zero!";
+        return false;
+    }
+    if (opParam.kvHeadNum > 0 && opParam.headNum % opParam.kvHeadNum != 0) {
+        ATB_LOG(ERROR) << "headNum should be divisible by kvHeadNum";
+        return false;
+    }
+    return true;
 }
 
 bool BNSDParamCheck(const infer::SelfAttentionParam &opParam)
@@ -295,10 +299,6 @@ bool SWAParamCheck(const infer::SelfAttentionParam &opParam)
 
 bool PrefixEncoderParamCheck(const infer::SelfAttentionParam &opParam)
 {
-    if (opParam.kvHeadNum > 0 && opParam.headNum % opParam.kvHeadNum != 0) {
-        ATB_LOG(ERROR) << "PREFIX_ENCODER expects headNum is divisible by kvHeadNum";
-        return false;
-    }
     std::vector<std::pair<bool, const char *>> paramCheckList = {
         {GetSingleton<Config>().Is910B(), "PREFIX_ENCODER only support 800I A2/A3 inference product"},
         {opParam.quantType == infer::SelfAttentionParam::TYPE_QUANT_UNQUANT,
@@ -1630,27 +1630,31 @@ std::shared_ptr<Runner> SelfAttentionOperation::CreateRunner(Context &context) c
         }
     } else {
         if (param_.calcType == infer::SelfAttentionParam::PA_ENCODER) {
-            RunnerPool &pool = contextBase->GetRunnerPool(RUNNER_TYPE_SELF_ATTENTION_PA_ENCODER);
+            int64_t runnerTypeIdx = RunnerTypeRegister::GetRunnerTypeIdx("SelfAttentionEncoderFusionOpsRunner910A");
+            RunnerPool &pool = contextBase->GetRunnerPool(runnerTypeIdx);
             Runner *runner =
                 pool.MallocRunner<SelfAttentionEncoderFusionOpsRunner910A, infer::SelfAttentionParam>(param_);
             return runner ? std::shared_ptr<Runner>(runner, [&pool](Runner *runner) { pool.FreeRunner(runner); }) :
                             std::make_shared<SelfAttentionEncoderFusionOpsRunner910A>(param_);
         } else if (param_.kvcacheCfg == atb::infer::SelfAttentionParam::K_BYPASS_V_BYPASS) {
             if (param_.inputLayout == atb::infer::InputLayout::TYPE_BNSD) {
-                RunnerPool &pool = contextBase->GetRunnerPool(RUNNER_TYPE_SELF_ATTENTION_KV_BYPASS_BNSD);
+                int64_t runnerTypeIdx = RunnerTypeRegister::GetRunnerTypeIdx("SelfAttentionFusionBypassOpsRunnerBNSD910A");
+                RunnerPool &pool = contextBase->GetRunnerPool(runnerTypeIdx);
                 Runner *runner =
                     pool.MallocRunner<SelfAttentionFusionBypassOpsRunnerBNSD910A, infer::SelfAttentionParam>(param_);
                 return runner ? std::shared_ptr<Runner>(runner, [&pool](Runner *runner) { pool.FreeRunner(runner); }) :
                                 std::make_shared<SelfAttentionFusionBypassOpsRunnerBNSD910A>(param_);
             } else {
-                RunnerPool &pool = contextBase->GetRunnerPool(RUNNER_TYPE_SELF_ATTENTION_KV_BYPASS);
+                int64_t runnerTypeIdx = RunnerTypeRegister::GetRunnerTypeIdx("SelfAttentionFusionBypassOpsRunner910A");
+                RunnerPool &pool = contextBase->GetRunnerPool(runnerTypeIdx);
                 Runner *runner =
                     pool.MallocRunner<SelfAttentionFusionBypassOpsRunner910A, infer::SelfAttentionParam>(param_);
                 return runner ? std::shared_ptr<Runner>(runner, [&pool](Runner *runner) { pool.FreeRunner(runner); }) :
                                 std::make_shared<SelfAttentionFusionBypassOpsRunner910A>(param_);
             }
         }
-        RunnerPool &pool = contextBase->GetRunnerPool(RUNNER_TYPE_SELF_ATTENTION);
+        int64_t runnerTypeIdx = RunnerTypeRegister::GetRunnerTypeIdx("SelfAttentionFusionOpsRunner");
+        RunnerPool &pool = contextBase->GetRunnerPool(runnerTypeIdx);
         Runner *runner = pool.MallocRunner<SelfAttentionFusionOpsRunner910A, infer::SelfAttentionParam>(param_);
         return runner ? std::shared_ptr<Runner>(runner, [&pool](Runner *runner) { pool.FreeRunner(runner); }) :
                         std::make_shared<SelfAttentionFusionOpsRunner910A>(param_);

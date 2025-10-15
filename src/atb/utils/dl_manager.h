@@ -11,7 +11,6 @@
 #ifndef ATB_DISKUTIL_H
 #define ATB_DISKUTIL_H
 
-#include <dlfcn.h>
 #include "atb/utils/log.h"
 
 namespace atb {
@@ -19,7 +18,7 @@ class DlManager {
 public:
     DlManager(std::string path);
     ~DlManager();
-    Status getSymbol(const std::string &symbol, void **symbolPtr) const;
+    Status getSymbol(const std::string &symbol, void *&symbolPtr) const;
 
 private:
     std::string path_;

@@ -15,7 +15,6 @@
 #include <mki/utils/log/log.h>
 #include <mki/utils/math/math.h>
 #include <mki/utils/platform/platform_info.h>
-#include <numeric>
 #include <securec.h>
 #include <unordered_map>
 #include <vector>
@@ -224,10 +223,10 @@ void GetNdMLAMtpTilingTP1(const RINGMLAInfo &mmInfo, uint32_t &blockDim, uint32_
             int32_t tilingOffset = TILING_HEAD_SIZE + TILING_PARA_SIZE_TP1 * prevTaskNum;
             int32_t curQLen = ((qSeqLen - qSeq) > maxQPerJob) ? maxQPerJob : (qSeqLen - qSeq);
             curKvSeq += curQLen;
-            tilingParam[tilingOffset] = seqIdx;
-            tilingParam[tilingOffset + NUM1] = qRowIdx;
-            tilingParam[tilingOffset + NUM2] = curKvSeq;
-            tilingParam[tilingOffset + NUM3] = curQLen;
+            tilingParam[tilingOffset] = static_cast<uint32_t>(seqIdx);
+            tilingParam[tilingOffset + NUM1] = static_cast<uint32_t>(qRowIdx);
+            tilingParam[tilingOffset + NUM2] = static_cast<uint32_t>(curKvSeq);
+            tilingParam[tilingOffset + NUM3] = static_cast<uint32_t>(curQLen);
             prevTaskNum++;
             qRowIdx += curQLen;
             totalTaskNum -= curQLen;
@@ -241,7 +240,7 @@ void GetNdMLAMtpTilingTP1(const RINGMLAInfo &mmInfo, uint32_t &blockDim, uint32_
 }
 
 void GetTilingHead(const RINGMLAInfo &mmInfo, const OpParam::RINGMLA &param, uint32_t *tilingParam,
-                   const uint32_t *torPtr)
+                   const uint32_t &torPtr)
 {
     tilingParam[TILING_BATCH] = static_cast<uint32_t>(mmInfo.batch);
     tilingParam[TILING_HEADSIZE] = static_cast<uint32_t>(TILING_HEAD_SIZE);
@@ -252,7 +251,7 @@ void GetTilingHead(const RINGMLAInfo &mmInfo, const OpParam::RINGMLA &param, uin
     tilingParam[TILING_NUMBLOKS] = static_cast<uint32_t>(mmInfo.numBlocks);
     tilingParam[TILING_BLOCKSIZE] = static_cast<uint32_t>(mmInfo.blockSize);
     tilingParam[TILING_MAXBLOCKS] = static_cast<uint32_t>(mmInfo.maxNumBlocksPerQuery);
-    tilingParam[TILING_TOR] = *torPtr;
+    tilingParam[TILING_TOR] = torPtr;
     tilingParam[TILING_KVHEADS] = (mmInfo.kvHeads == 0) ? mmInfo.numHeads : mmInfo.kvHeads;
 
     tilingParam[TILING_MASK_TYPE_ND] = static_cast<uint32_t>(mmInfo.maskType);
@@ -288,7 +287,7 @@ Status GetRINGMLATilingParam(const LaunchParam &launchParam, const RINGMLAInfo &
         GetNdMLATiling(mmInfo, blockDim, tilingParam, param);
         blockDim = mmInfo.batch == BATCH_MLA ? BLOCK_DIM_MLA : blockDim;
     }
-    GetTilingHead(mmInfo, param, tilingParam, torPtr);
+    GetTilingHead(mmInfo, param, tilingParam, *torPtr);
     return AtbOps::Status::OkStatus();
 }
 

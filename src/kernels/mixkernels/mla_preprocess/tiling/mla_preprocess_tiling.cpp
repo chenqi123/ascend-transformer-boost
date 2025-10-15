@@ -185,7 +185,7 @@ void PpMatmulTilingApi::GetTileSize()
     k0_ = ComputeK0ForABpingpong(l1AbSize);
     kLoop_ = CeilDiv(k_, k0_);
     // 对于MM1和MM2, 如果一个核一轮跑不完, 选择全载A, 并更新k0
-    if (0) { // IsLoadAllAmat(l1AbSize)
+    if (false) { // IsLoadAllAmat(l1AbSize)
         k0_ = ComputeK0ForOnlyBpingpong(l1AbSize);
         kLoop_ = CeilDiv(k_, k0_);
     }
@@ -295,16 +295,16 @@ void PpMatmulTilingApi::Swizzle()
         int c = static_cast<int32_t>((blockDim_ + i - 1) / i);
         float cost;
         // B0 + A < A0 + B
-        if (i * n0_ + m_ < m0_ * c + n_) {
+        if (i * n0_ + m_ < m0_ * static_cast<uint32_t>(c) + n_) {
             swizzleDirect_ = 1; // Nz
-            cost = n0_ * i + m0_ * c;
+            cost = n0_ * i + m0_ * static_cast<uint32_t>(c);
             if (cost <= minCost) {
                 minCost = cost;
                 swizzleCount_ = i;
             }
         } else {
             swizzleDirect_ = 0; // Zn
-            cost = m0_ * i + n0_ * c;
+            cost = m0_ * i + n0_ * static_cast<uint32_t>(c);
             if (cost < minCost) {
                 minCost = cost;
                 swizzleCount_ = i;
@@ -320,7 +320,7 @@ public:
     void RmsNormQuantTiling(const uint32_t numTokens);
     void RopeConcatTiling(const OpParam::MlaPreprocess &param, const uint32_t &aicNum);
     void EinSumQuantTiling(const OpParam::MlaPreprocess &param, const uint32_t &aicNum, const TensorDType inDtype);
-    void SetTiling(AtbOps::MlaTilingData *tilingParam);
+    void SetTiling(AtbOps::MlaTilingData &tilingParam);
     void SetTilingKey(const Mki::LaunchParam &launchParam, Mki::KernelInfo &kernelInfo) const;
     void SetMlapoWorkSpace(const TensorDType inDtype, const OpParam::MlaPreprocess &param, Mki::KernelInfo &kernelInfo);
 };
@@ -436,45 +436,45 @@ void MlaPreprocessTiling::EinSumQuantTiling(const OpParam::MlaPreprocess &param,
     tilingData.esqColTail = esqColTail;
 }
 
-void MlaPreprocessTiling::SetTiling(AtbOps::MlaTilingData *tilingParam)
+void MlaPreprocessTiling::SetTiling(AtbOps::MlaTilingData &tilingParam)
 {
-    tilingParam->n = tilingData.n;
-    tilingParam->perTaskNum = tilingData.perTaskNum;
-    tilingParam->resTaskNum = tilingData.resTaskNum;
-    tilingParam->numCore = tilingData.numCore;
+    tilingParam.n = tilingData.n;
+    tilingParam.perTaskNum = tilingData.perTaskNum;
+    tilingParam.resTaskNum = tilingData.resTaskNum;
+    tilingParam.numCore = tilingData.numCore;
 
-    tilingParam->rmsNumCore1 = tilingData.rmsNumCore1;
-    tilingParam->rmsNumCol1 = tilingData.rmsNumCol1;
+    tilingParam.rmsNumCore1 = tilingData.rmsNumCore1;
+    tilingParam.rmsNumCol1 = tilingData.rmsNumCol1;
 
-    tilingParam->rmsNumCore2 = tilingData.rmsNumCore2;
-    tilingParam->rmsNumCol2 = tilingData.rmsNumCol2;
+    tilingParam.rmsNumCore2 = tilingData.rmsNumCore2;
+    tilingParam.rmsNumCol2 = tilingData.rmsNumCol2;
 
-    tilingParam->hiddenSizeQ = tilingData.hiddenSizeQ;
-    tilingParam->headNumQ = tilingData.headNumQ;
-    tilingParam->headDim = tilingData.headDim;
-    tilingParam->concatSize = tilingData.concatSize;
-    tilingParam->rotaryCoeff = tilingData.rotaryCoeff;
-    tilingParam->ntokens = tilingData.ntokens;
-    tilingParam->realCore = tilingData.realCore;
-    tilingParam->nlCoreRun = tilingData.nlCoreRun;
-    tilingParam->lCoreRun = tilingData.lCoreRun;
-    tilingParam->maxNPerLoopForUb = tilingData.maxNPerLoopForUb;
-    tilingParam->preCoreLoopTime = tilingData.preCoreLoopTime;
-    tilingParam->preCoreLoopNLast = tilingData.preCoreLoopNLast;
-    tilingParam->lastCoreLoopTime = tilingData.lastCoreLoopTime;
-    tilingParam->lastCoreLoopNLast = tilingData.lastCoreLoopNLast;
+    tilingParam.hiddenSizeQ = tilingData.hiddenSizeQ;
+    tilingParam.headNumQ = tilingData.headNumQ;
+    tilingParam.headDim = tilingData.headDim;
+    tilingParam.concatSize = tilingData.concatSize;
+    tilingParam.rotaryCoeff = tilingData.rotaryCoeff;
+    tilingParam.ntokens = tilingData.ntokens;
+    tilingParam.realCore = tilingData.realCore;
+    tilingParam.nlCoreRun = tilingData.nlCoreRun;
+    tilingParam.lCoreRun = tilingData.lCoreRun;
+    tilingParam.maxNPerLoopForUb = tilingData.maxNPerLoopForUb;
+    tilingParam.preCoreLoopTime = tilingData.preCoreLoopTime;
+    tilingParam.preCoreLoopNLast = tilingData.preCoreLoopNLast;
+    tilingParam.lastCoreLoopTime = tilingData.lastCoreLoopTime;
+    tilingParam.lastCoreLoopNLast = tilingData.lastCoreLoopNLast;
 
-    tilingParam->esqFrontCore = tilingData.esqFrontCore;
-    tilingParam->esqTailCore = tilingData.esqTailCore;
-    tilingParam->esqFrontCoreBatch = tilingData.esqFrontCoreBatch;
-    tilingParam->esqTailCoreBatch = tilingData.esqTailCoreBatch;
-    tilingParam->esqHeadNum = tilingData.esqHeadNum;
-    tilingParam->esqColNum = tilingData.esqColNum;
-    tilingParam->esqUbHeadLoop = tilingData.esqUbHeadLoop;
-    tilingParam->esqHeadPerLoop = tilingData.esqHeadPerLoop;
-    tilingParam->esqHeadTail = tilingData.esqHeadTail;
-    tilingParam->esqColLoop = tilingData.esqColLoop;
-    tilingParam->esqColTail = tilingData.esqColTail;
+    tilingParam.esqFrontCore = tilingData.esqFrontCore;
+    tilingParam.esqTailCore = tilingData.esqTailCore;
+    tilingParam.esqFrontCoreBatch = tilingData.esqFrontCoreBatch;
+    tilingParam.esqTailCoreBatch = tilingData.esqTailCoreBatch;
+    tilingParam.esqHeadNum = tilingData.esqHeadNum;
+    tilingParam.esqColNum = tilingData.esqColNum;
+    tilingParam.esqUbHeadLoop = tilingData.esqUbHeadLoop;
+    tilingParam.esqHeadPerLoop = tilingData.esqHeadPerLoop;
+    tilingParam.esqHeadTail = tilingData.esqHeadTail;
+    tilingParam.esqColLoop = tilingData.esqColLoop;
+    tilingParam.esqColTail = tilingData.esqColTail;
 }
 
 void MlaPreprocessTiling::SetTilingKey(const Mki::LaunchParam &launchParam, Mki::KernelInfo &kernelInfo) const
@@ -624,7 +624,7 @@ Mki::Status MlaPreprocessTiling::Init(const Mki::LaunchParam &launchParam, Mki::
         false,                                     // enDequant
         deqOnTheFly);                                 // in bf16.cce?
     mm3TilingApi.GetTilingData(tilingParam->mm3);
-    SetTiling(tilingParam);
+    SetTiling(*tilingParam);
     MKI_LOG(INFO) << *tilingParam;
     SetMlapoWorkSpace(inDtype, param, kernelInfo);
     kernelInfo.SetBlockDim(aicNum);

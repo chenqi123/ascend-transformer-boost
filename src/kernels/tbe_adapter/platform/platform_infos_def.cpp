@@ -15,6 +15,7 @@
 #include "mki/utils/log/log.h"
 #include "mki/types.h"
 #include "platform_infos_impl.h"
+#include "acl/acl_rt.h"
 
 namespace {
 using AclrtGetResInCurrentThreadFunc = int(*)(int, uint32_t*);
