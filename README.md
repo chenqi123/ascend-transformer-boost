@@ -214,7 +214,6 @@ ATB不推荐用户直接将样例作为业务代码，也不保证此种做法�
 - [贡献指南](docs/贡献指南.md)：介绍了如何向ATB库贡献代码。
 - [日志与调试](docs/日志与调试.md)：介绍ATB的日志相关环境变量，以及调测方法。
 - [API文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1alpha002/API/ascendtbapi/ascendtb_01_0098.html)：介绍了ATB库的接口和相关术语。
-- [常见问题与回答](docs/常见问题与回答.md)：介绍ATB的编译和安装使用过程中遇到的一些常见问题与解决方案。
 - [问题报告](https://gitcode.com/cann/ascend-transformer-boost/issues)：通过Issue提交发现的问题。
 
 ## 七、参考文档

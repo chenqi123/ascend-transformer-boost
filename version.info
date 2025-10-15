@@ -1,4 +1,4 @@
-Version=8.0.0
+Version=8.5.0
 
 required_package_hccl_version>="8.2"
 required_package_runtime_version>="8.2"
