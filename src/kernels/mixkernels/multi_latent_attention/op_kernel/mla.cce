@@ -2600,9 +2600,6 @@ private:
                     mask_ubuf_tensor,
                     AscendC::RoundMode::CAST_NONE,
                     cur_q_seqlen * qk_round_n);
-                if (mask_type == 3 && (n_idx != 0 || n_idx == n_loop - 1)) {
-                    SET_FLAG(V, MTE3, EVENT_ID4);
-                }
             }
         }
         AscendC::LocalTensor<float> res32_ubuf_tensor = ls32_ubuf_tensor;
@@ -2644,6 +2641,9 @@ private:
                         mask32_ubuf_tensor,
                         cur_q_seqlen * qk_round_n
                     );
+                }
+                if (mask_type == 3 && (n_idx != 0 || n_idx == n_loop - 1)) {
+                    SET_FLAG(V, MTE2, EVENT_ID5);
                 }
                 PIPE_BARRIER(V);
             }
@@ -2992,7 +2992,7 @@ private:
         if (n_idx != 0) {
             if (mask_type == 3) {
                 if (n_idx != n_loop - 1 && head_loop_idx == 0) {
-                    WAIT_FLAG(V, MTE3, EVENT_ID4);
+                    WAIT_FLAG(V, MTE2, EVENT_ID5);
                 }
             }
             gm_to_ub<ArchType::ASCEND_V220, mm2CopyType>(
@@ -3137,7 +3137,7 @@ private:
                 PIPE_BARRIER(V);
             }
             if (mask_type == 3 && head_loop_idx == 0) {
-                WAIT_FLAG(V, MTE3, EVENT_ID4);
+                WAIT_FLAG(V, MTE2, EVENT_ID5);
             }
             gm_to_ub<ArchType::ASCEND_V220, mm2CopyType>(
                 go32_ubuf_tensor.template ReinterpretCast<mm2CopyType>(),
