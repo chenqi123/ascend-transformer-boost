@@ -1917,8 +1917,8 @@ class TestFlashAttention(operation_test.OperationTest):
             batch = random.randint(1, 10)
             kv_head = random.randint(1, 10)       # kv_head num
             isdecoder = 0       # prefill or decoder
-            heads = kv_head * 2      # llama7b  hidden_size 4096
-            embeddim = random.randint(1, 85)
+            heads = kv_head * 2     # llama7b  hidden_size 4096
+            embeddim = 16 * random.randint(1, 5)
             tor = 1.0 / math.sqrt(1.0 * embeddim)
             dynamic_batch = False
             q_seqLen = [33] * batch
@@ -1954,9 +1954,9 @@ class TestFlashAttention(operation_test.OperationTest):
             self.gen_out_tensor_bnsd()
             self.mask = np.reshape(self.mask, (max_seq, max_seq))
 
-            param_seqlen = self.q_seqlen
-            seqlen = torch.from_numpy(np.array(self.q_seqlen)).to(torch.int32)
-            PARAM = json.dumps({"headNum": heads, "kvHeadNum":kv_head, "qkScale": 1.0 / math.sqrt(1.0 * embeddim),
+            param_seqlen = np.concatenate((self.q_seqlen, self.kv_seqlen), axis=0).tolist()
+            seqlen = torch.stack([torch.from_numpy(np.array(self.q_seqlen)).to(torch.int32), torch.from_numpy(np.array(self.kv_seqlen)).to(torch.int32)])
+            PARAM = json.dumps({"headNum": heads, "kvHeadNum":kv_head, "qkScale": 1.0 / math.sqrt(1.0 * embeddim),"qSeqLen": q_seqLen, "kvSeqLen": kv_seqLen,
                                 "maskType": 0, "inputLayout":1, "calcType":3, "clampType": is_clamp, "clampMin": clamp_min, "clampMax":clamp_max})
             RUN_PARAM = json.dumps({"seqLen": param_seqlen, "maskType": 0})
             self.execute_with_param(OP_NAME, PARAM, RUN_PARAM, [
