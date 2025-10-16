@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        需求已确认，现需落地执行。请按以下模板填写，方便排期、估时与追踪。
+        需求已确认，现需落地执行，请按以下模板填写。
   - type: dropdown
     attributes:
       label: 任务类型
