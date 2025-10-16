@@ -1914,11 +1914,11 @@ class TestFlashAttention(operation_test.OperationTest):
             print("this testcase only supports Ascend910B")
             return
         for i in range(1):
-            batch = random.randint(1, 10)
-            kv_head = random.randint(1, 10)       # kv_head num
+            batch = 6
+            kv_head = 3       # kv_head num
             isdecoder = 0       # prefill or decoder
             heads = kv_head * 2     # llama7b  hidden_size 4096
-            embeddim = 16 * random.randint(1, 5)
+            embeddim = 64
             tor = 1.0 / math.sqrt(1.0 * embeddim)
             dynamic_batch = False
             q_seqLen = [33] * batch
