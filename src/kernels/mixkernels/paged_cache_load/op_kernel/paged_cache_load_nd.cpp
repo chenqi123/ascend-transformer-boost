@@ -212,7 +212,7 @@ __aicore__ inline void PagedCacheLoadNd<T>::Process()
                     DataCopy(tmpTensor, inValueCacheGM[static_cast<uint64_t>(blockID) * blockSize * tokenSizeV + blkVOffset], copyParams);
                     SET_FLAG(MTE2, MTE3, EVENT_ID1);
                     WAIT_FLAG(MTE2, MTE3, EVENT_ID1);
-                    DataCopy(outValueGM[static_cast<uint64_t>(tokenStart) + tableID * blockSize) * tokenSizeV + blkVOffset], tmpTensor, copyParams);
+                    DataCopy(outValueGM[(static_cast<uint64_t>(tokenStart) + tableID * blockSize) * tokenSizeV + blkVOffset], tmpTensor, copyParams);
                     SET_FLAG(MTE3, MTE2, EVENT_ID1);
                     WAIT_FLAG(MTE3, MTE2, EVENT_ID1);
                 }
