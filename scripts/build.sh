@@ -158,7 +158,7 @@ function fn_build_mki()
         branch=$(git symbolic-ref -q --short HEAD || git describe --tags --exact-match 2> /dev/null || echo "commit_id")
         [[ "$branch" == *br_personal* || "$branch" == "commit_id" || "$branch" == *revert-mr* ]] && branch=master
         echo  "current branch for mki: $branch"
-        git clone --branch $branch --depth 1 https://gitee.com/ascend/Mind-KernelInfra.git
+        git clone --branch $branch --depth 1 https://gitcode.com/cann/ascend-boost-comm.git Mind-KernelInfra
     fi
     cd Mind-KernelInfra
     echo  "current commid id of Mind-KernelInfra: $(git rev-parse HEAD)"
@@ -197,7 +197,7 @@ function fn_build_catlass()
     cd $THIRD_PARTY_DIR
     branch=catlass-v1-stable
     echo  "current branch for catlass: $branch"
-    git clone --branch $branch --depth 1 https://gitee.com/ascend/catlass.git
+    git clone --branch $branch --depth 1 https://gitcode.com/cann/catlass.git
 }
 
 function fn_build_nlohmann_json()
@@ -227,7 +227,6 @@ function fn_build_secodefuzz()
     fi
     cd $CACHE_DIR
     rm -rf secodefuzz
-    git clone -b v2.4.5 --depth=1 https://szv-open.codehub.huawei.com/innersource/Fuzz/secodefuzz.git
     cd secodefuzz
     mkdir build && cd build
     cmake .. -DCMAKE_BUILD_TYPE=Release
@@ -375,6 +374,16 @@ function generate_atb_version_info()
 EOF
 }
 
+function fn_get_pytorch_npu_install_path(){
+    local location
+    location="$(pip show torch-npu 2> /dev/null | awk '/^Location:/ {print $2}')"
+    if [ -z "$location" ]; then
+        echo "error: torch-npu not found"
+        exit 1
+    fi
+    echo "${location}/torch_npu"
+}
+
 function fn_init_env()
 {
     res=$(python3 -c "import torch" &> /dev/null || echo "torch_not_exist")
@@ -392,7 +401,7 @@ function fn_init_env()
     export PYTHON_INCLUDE_PATH="$(python3 -c 'from sysconfig import get_paths; print(get_paths()["include"])')"
     export PYTHON_LIB_PATH="$(python3 -c 'from sysconfig import get_paths; print(get_paths()["include"])')"
     export PYTORCH_INSTALL_PATH="$(python3 -c 'import torch, os; print(os.path.dirname(os.path.abspath(torch.__file__)))')"
-    export PYTORCH_NPU_INSTALL_PATH="$(python3 -c 'import torch, torch_npu, os; print(os.path.dirname(os.path.abspath(torch_npu.__file__)))')"
+    export PYTORCH_NPU_INSTALL_PATH="$(fn_get_pytorch_npu_install_path)"
     export LD_LIBRARY_PATH=$PYTORCH_INSTALL_PATH/../torch.libs:$LD_LIBRARY_PATH
 
     echo "PYTHON_INCLUDE_PATH=$PYTHON_INCLUDE_PATH"
@@ -436,12 +445,15 @@ function fn_make_run_package()
     mkdir -p $CODE_ROOT/ci/$ARCH
     cp $CODE_ROOT/scripts/install.sh $OUTPUT_DIR
     cp $CODE_ROOT/scripts/set_env.sh $OUTPUT_DIR
+    cp $CODE_ROOT/scripts/create_version_softlink.sh $OUTPUT_DIR/scripts
     cp $CODE_ROOT/scripts/uninstall.sh $OUTPUT_DIR/scripts
     cp $CODE_ROOT/scripts/filelist.csv $OUTPUT_DIR/scripts
     sed -i "s/ATBPKGARCH/${ARCH}/" $OUTPUT_DIR/install.sh
     sed -i "s!VERSION_PLACEHOLDER!${VERSION}!" $OUTPUT_DIR/install.sh
     sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/install.sh
     sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/install.sh
+    sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/scripts/create_version_softlink.sh
+    sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/scripts/create_version_softlink.sh
     sed -i "s!VERSION_PLACEHOLDER!${VERSION}!" $OUTPUT_DIR/scripts/uninstall.sh
     sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/scripts/uninstall.sh
     sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/scripts/uninstall.sh
@@ -475,7 +487,7 @@ function fn_build()
     fi
     fn_build_3rdparty_for_compile
     cd $CACHE_DIR
-    if [ "$CMAKE_CXX_COMPILER_LAUNCHER" == "" -a command -v ccache &> /dev/null ]; then
+    if [ "$CMAKE_CXX_COMPILER_LAUNCHER" == "" ] && command -v ccache &> /dev/null; then
         COMPILE_OPTIONS="${COMPILE_OPTIONS} -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     fi
     if [ "${USE_ASCENDC_DUMP}" == "ON" ]; then
@@ -579,9 +591,6 @@ function fn_build_coverage()
         fn_run_pythontest
         fn_run_torchatbtest
         fn_run_kernel_cinterfacetest
-    fi
-    if [ "$COVERAGE_TYPE" == "FUZZTEST" ];then
-        fn_run_fuzztest
     fi
 
     cd $GCOV_DIR
@@ -851,7 +860,6 @@ function fn_main()
             TEST_TIME=30
             python3 $CODE_ROOT/tests/apitest/fuzztest/generate_operation_fuzz_test.py $CODE_ROOT $RANDOM_SEED $TEST_TIME
             fn_build_3rdparty_for_test
-            fn_build_secodefuzz
             fn_build
             fn_build_coverage
             ;;

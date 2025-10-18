@@ -276,7 +276,8 @@ Status OpsRunner::FillHostTilingBufferImpl(uint8_t *hostTilingBuffer, uint64_t t
             ATB_LOG(ERROR) << GetLogPrefix() << " node[" << nodeId << "] fill tiling buffer fail, error code:" << ret;
             return ret;
         }
-        if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTiling()) {
+        if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTiling()
+            && Probe::IsSaveTensorInSpecificDir(GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName())) {
             std::string fileDir = GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName();
             Probe::SaveTiling(kernelHostTilingBuffer + offset, tilingSize, fileDir + "/kernel_tilingdata.bin");
         }
@@ -625,7 +626,7 @@ Status OpsRunner::RunAllKernel(RunnerVariantPack &runnerVariantPack)
         KernelGraphNode &node = kernelGraph_.nodes.at(nodeId);
         if (runnerVariantPack.mstxMemRegister != nullptr) {
             runnerVariantPack.mstxMemRegister->ClearMstxMemRegions();
-            if (runnerVariantPack.workspaceBufferSize) {
+            if (runnerVariantPack.workspaceBufferSize != 0) {
                 runnerVariantPack.workspaceBufferSize = static_cast<uint64_t>(TensorUtil::AlignInt(runnerVariantPack.workspaceBufferSize, ALIGN_INT));
                 runnerVariantPack.mstxMemRegister->AddTensorMemRegions(runnerVariantPack.workspaceBuffer, runnerVariantPack.workspaceBufferSize);
             }
@@ -647,7 +648,7 @@ Status OpsRunner::RunAllKernel(RunnerVariantPack &runnerVariantPack)
                     runnerVariantPack.mstxMemRegister->AddTensorMemRegions(tensor.data, static_cast<uint64_t>(TensorUtil::AlignInt(tensor.dataSize, ALIGN_INT)));
                 }
             }
-            if (runnerVariantPack.mstxMemRegister->CheckTensorRange()) {
+            if (static_cast<bool>(runnerVariantPack.mstxMemRegister->CheckTensorRange())) {
                 runnerVariantPack.mstxMemRegister->MstxMemRegionsRegister();
             }
         }
@@ -660,7 +661,8 @@ Status OpsRunner::RunAllKernel(RunnerVariantPack &runnerVariantPack)
             ATB_LOG(INFO) << GetLogPrefix() << " node[" << nodeId << "] " << node.GetName() << " run end";
         }
         RunKernelPostProcess(node, nodeId, stream);
-        if (runnerVariantPack.mstxMemRegister != nullptr && runnerVariantPack.mstxMemRegister->CheckTensorRange()) {
+        if (runnerVariantPack.mstxMemRegister != nullptr &&
+            static_cast<bool>(runnerVariantPack.mstxMemRegister->CheckTensorRange())) {
             runnerVariantPack.mstxMemRegister->MstxMemRegionsUnregister();
         }
     }
@@ -1007,7 +1009,8 @@ void OpsRunner::InitKernelCache()
 
 void OpsRunner::RunKernelPreProcess(KernelGraphNode &node, size_t nodeId, aclrtStream stream)
 {
-    if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTensorBefore()) {
+    if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTensorBefore()
+        && Probe::IsSaveTensorInSpecificDir(GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName())) {
         std::string dirPath = GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName() + "/before";
         node.impl->SaveLaunchParam(stream, dirPath);
         ATB_LOG(INFO) << GetLogPrefix() << " " << node.GetName() << " SaveRunInfo " << dirPath;
@@ -1024,7 +1027,8 @@ void OpsRunner::RunKernelPostProcess(KernelGraphNode &node, size_t nodeId, aclrt
     if (GetSingleton<Config>().IsStreamSyncEveryKernelEnable()) {
         SyncStream(node, nodeId, stream);
     }
-    if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTensorAfter()) {
+    if (nodesSaveTensorFlag_.at(nodeId) && Probe::IsExecuteCountInRange(executeCount_) && Probe::IsSaveTensorAfter()
+        && Probe::IsSaveTensorInSpecificDir(GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName())) {
         std::string dirPath = GetSaveTensorDir() + "/" + std::to_string(nodeId) + "_" + node.GetName() + "/after";
         node.impl->SaveLaunchParam(stream, dirPath);
         ATB_LOG(INFO) << GetLogPrefix() << " " << node.GetName() << " SaveLaunchParam " << dirPath;

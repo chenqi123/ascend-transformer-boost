@@ -19,7 +19,7 @@ function fn_build_mki()
         branch=$(git symbolic-ref -q --short HEAD || git describe --tags --exact-match 2> /dev/null || echo "commit_id") 
         [[ "$branch" == *br_personal* || "$branch" == "commit_id" ]] && branch=master
         echo  "current branch for atb and mki: $branch"
-        git clone --branch $branch --depth 1 https://szv-open.codehub.huawei.com/OpenBaize/Ascend/Mind-KernelInfra.git
+        git clone --branch $branch --depth 1 https://gitcode.com/cann/ascend-boost-comm.git Mind-KernelInfra
     else
         [[ -d "$THIRD_PARTY_DIR"/Mind-KernelInfra/build ]] && rm -rf $THIRD_PARTY_DIR/Mind-KernelInfra/build
         [[ -d "$THIRD_PARTY_DIR"/Mind-KernelInfra/output ]] && rm -rf $THIRD_PARTY_DIR/Mind-KernelInfra/output
@@ -207,12 +207,15 @@ EOF
     mkdir -p $RELEASE_DIR/$ARCH
     cp $ATB_DIR/scripts/install.sh $OUTPUT_DIR
     cp $ATB_DIR/scripts/set_env.sh $OUTPUT_DIR
+    cp $ATB_DIR/scripts/create_version_softlink.sh $OUTPUT_DIR/scripts
     cp $ATB_DIR/scripts/uninstall.sh $OUTPUT_DIR/scripts
     cp $ATB_DIR/scripts/filelist.csv $OUTPUT_DIR/scripts
     sed -i "s/ATBPKGARCH/${ARCH}/" $OUTPUT_DIR/install.sh
     sed -i "s!VERSION_PLACEHOLDER!${VERSION}!" $OUTPUT_DIR/install.sh
     sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/install.sh
     sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/install.sh
+    sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/scripts/create_version_softlink.sh
+    sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/scripts/create_version_softlink.sh
     sed -i "s!VERSION_PLACEHOLDER!${VERSION}!" $OUTPUT_DIR/scripts/uninstall.sh
     sed -i "s!LOG_PATH_PLACEHOLDER!${LOG_PATH}!" $OUTPUT_DIR/scripts/uninstall.sh
     sed -i "s!LOG_NAME_PLACEHOLDER!${LOG_NAME}!" $OUTPUT_DIR/scripts/uninstall.sh
@@ -246,6 +249,12 @@ function fn_build_tbe_dependency()
         echo "Failed to find api"
         exit 1
     fi
+    if [ ! -d "$API_DIR/lib" ];then
+        echo "Failed to find $API_DIR/lib"
+        exit 1
+    fi
+    rm -rf $API_DIR/tiling
+    cp -r $API_DIR/lib $API_DIR/tiling
     if [ ! -d "$CANN_OPS_DIR" ];then
         echo "Failed to find cann-ops-adv"
         exit 1

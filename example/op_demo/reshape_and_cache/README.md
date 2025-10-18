@@ -3,12 +3,12 @@
 该目录下为加速库ReshapeAndCacheOperation C++调用示例。
 
 ## 使用说明
-- 首先source 对应的CANN和nnal包
+- 首先source 对应的CANN和nnal包的安装路径
     1. source [cann安装路径]/set_env.sh
         默认：source /usr/local/Ascend/ascend-toolkit/set_env.sh
-    2. source [nnal安装路径]/set_env.sh
-        默认：source /usr/local/Ascend/nnal/atb/set_env.sh
-        1. 如果使用加速库源码编译，source [加速库源码路径]/output/atb/set_env.sh
+    2. source [nnal安装路径]/set_env.sh  
+        默认：source /usr/local/Ascend/nnal/atb/set_env.sh  
+        ①. 如果使用加速库源码编译，source [加速库源码路径]/output/atb/set_env.sh  
         例如： source ./ascend-transformer-boost/output/atb/set_env.sh
 
 - 运行demo
@@ -27,7 +27,7 @@
     - 提供的build脚本仅用于编译和运行reshape_and_cache_demo.cpp，如需编译其他demo，需要替换“reshape_and_cache_demo”为对应的cpp文件名
 
 ## 额外说明
-示例中生成的数据不代表实际场景，如需数据生成参考请查看python用例目录：
+示例中生成的数据不代表实际场景，如需数据生成参考请查看根目录下的python用例目录：
 tests/apitest/opstest/python/operations/reshape_and_cache/
 
 ## 产品支持情况
@@ -95,6 +95,24 @@ tests/apitest/opstest/python/operations/reshape_and_cache/
     - 相较于A2/A3的demo，本示例主要有以下修改点：
         - kvCache shape改为：[block_num, head_size \times head_num / 16, block_size, 16]。
         - kvCache数据格式改为：ACL_FORMAT_FRACTAL_NZ。
+
+        **参数设置：**
+
+        | 成员名称     | 取值                    |
+        | :----------- | :---------------------- |
+        | compressType | COMPRESS_TYPE_UNDEFINED |
+        | kvCacheCfg   | K_CACHE_V_CACHE         |
+
+        | tensor名字      | 数据类型 | 数据格式 | 维度信息         |
+        | :-------------- | :------- | :------- | :----------------- |
+        | `key`           | bf16     | nd       | [3, 4, 128]        |
+        | `value`         | bf16     | nd       | [3, 4, 128]        |
+        | `keyCache`      | bf16     | nd       | [512, 32, 128, 16] |
+        | `valueCache`    | bf16     | nd       | [512, 32, 128, 16] |
+        | `slotMapping`   | int32    | nd       | [3]                |
+        | `keyCacheOut`   | bf16     | nd       | [512, 32, 128, 16] |
+        | `valueCacheOut` | bf16     | nd       | [512, 32, 128, 16] |
+
 
     - 更改编译脚本为：
     `g++ -D_GLIBCXX_USE_CXX11_ABI=$cxx_abi -I "${ATB_HOME_PATH}/include" -I "${ASCEND_HOME_PATH}/include" -L "${ATB_HOME_PATH}/lib" -L "${ASCEND_HOME_PATH}/lib64" reshape_and_cache_inference_demo.cpp demo_util.h -l atb -l ascendcl -o reshape_and_cache_inference_demo`

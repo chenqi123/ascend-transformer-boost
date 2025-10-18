@@ -75,7 +75,7 @@ Status LinearParallelAclnnRunner::BuildAclnnVariantPack(const RunnerVariantPack 
             ATB_LOG(ERROR) << GetLogPrefix() << "create aclTensor by aclCreateTensor failed!";
             return ret;
         }
-        aclnnTensorPtr->tensorIdx = i;
+        aclnnTensorPtr->tensorIdx = static_cast<int>(i);
         aclnnTensorPtr->needUpdateTensorDataPtr = true;
         this->aclnnVariantPack_.aclInTensors[i] = aclnnTensorPtr;
     }
@@ -96,7 +96,7 @@ Status LinearParallelAclnnRunner::BuildAclnnVariantPack(const RunnerVariantPack 
             ATB_LOG(ERROR) << GetLogPrefix() << "create aclTensor by aclCreateTensor failed!";
             return ret;
         }
-        aclnnTensorPtr->tensorIdx = i;
+        aclnnTensorPtr->tensorIdx = static_cast<int>(i);
         aclnnTensorPtr->needUpdateTensorDataPtr = true;
         this->aclnnVariantPack_.aclOutTensors[i] = aclnnTensorPtr;
     }
@@ -183,6 +183,11 @@ Status LinearParallelAclnnRunner::LaunchAclnnKernel()
         return ERROR_CANN_ERROR;
     }
     return NO_ERROR;
+}
+
+bool LinearParallelAclnnRunner::useCache()
+{
+    return false;
 }
 
 Status LinearParallelAclnnRunner::LoadMethodMatmulReduceScatter()
